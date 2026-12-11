@@ -553,13 +553,15 @@ class _TrackingScreenState extends State<TrackingScreen>
 
   Widget _buildTopBar(ThemeColors c, AppState app, double topSafe) {
     final bool isVisible = _showBars || widget.isRecording;
+    final safeLeft = MediaQuery.paddingOf(context).left;
+    final safeRight = MediaQuery.paddingOf(context).right;
 
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOutCubic,
       top: isVisible ? topSafe : -80.0,
-      left: 0,
-      right: 0,
+      left: safeLeft,
+      right: safeRight,
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 200),
         opacity: isVisible ? 1.0 : 0.0,
@@ -833,6 +835,8 @@ class _TrackingScreenState extends State<TrackingScreen>
 
   Widget _buildBottomBar(ThemeColors c, AppState app, double bottomSafe) {
     final bool isVisible = _showBars || widget.isRecording;
+    final safeLeft = MediaQuery.paddingOf(context).left;
+    final safeRight = MediaQuery.paddingOf(context).right;
 
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 250),
@@ -840,8 +844,8 @@ class _TrackingScreenState extends State<TrackingScreen>
       bottom: (!app.isMushafMode && _isAutoScrolling.value)
           ? -90.0 - bottomSafe
           : (isVisible ? bottomSafe : -90.0 - bottomSafe),
-      left: 0,
-      right: 0,
+      left: safeLeft,
+      right: safeRight,
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 200),
         opacity: (!app.isMushafMode && _isAutoScrolling.value)

@@ -948,9 +948,11 @@ class _OrchestratorState extends State<_Orchestrator>
           if (mounted) {
             setState(() => _isEngineLoading = false);
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
+              SnackBar(
                 content: Text(
-                  'تعذر تحميل نموذج الصوت. يرجى التحقق من اتصال الإنترنت.',
+                  AsrModelManager.instance.lastError != null
+                      ? 'تعذر تحميل نموذج الصوت (${AsrModelManager.instance.lastError}). يرجى التحقق من اتصال الإنترنت.'
+                      : 'تعذر تحميل نموذج الصوت. يرجى التحقق من اتصال الإنترنت.',
                   textDirection: TextDirection.rtl,
                 ),
               ),

@@ -429,7 +429,7 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
 
     Widget svgWidget = SvgPicture.file(
       svgFile,
-      fit: BoxFit.contain,
+      fit: BoxFit.fill,
     );
     if (widget.isDark) {
       svgWidget = ColorFiltered(
@@ -463,13 +463,16 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
       bottom: true,
       left: true,
       right: true,
-      child: SizedBox.expand(
-        child: FittedBox(
-          fit: BoxFit.fill,
-          child: SizedBox(
-            width: viewBox.width,
-            height: viewBox.height,
-            child: pageContent,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6.0),
+        child: SizedBox.expand(
+          child: FittedBox(
+            fit: BoxFit.fill,
+            child: SizedBox(
+              width: viewBox.width,
+              height: viewBox.height,
+              child: pageContent,
+            ),
           ),
         ),
       ),

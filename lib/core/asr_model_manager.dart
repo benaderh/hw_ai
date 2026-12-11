@@ -55,8 +55,9 @@ class AsrModelManager {
         if (await extFile.exists()) {
           final len = await extFile.length();
           if (len >= minValidBytes) {
-            await _ensureCopiedFromExternal(extFile);
-            return true;
+            if (await _ensureCopiedFromExternal(extFile)) {
+              return true;
+            }
           }
         }
       }
@@ -106,16 +107,22 @@ class AsrModelManager {
     } catch (_) {}
   }
 
-  Future<void> _ensureCopiedFromExternal(File extFile) async {
+  Future<bool> _ensureCopiedFromExternal(File extFile) async {
     try {
       final docDir = await getApplicationSupportDirectory();
       final targetFile = File('${docDir.path}/$modelFileName');
       if (!await targetFile.exists() || (await targetFile.length()) < minValidBytes) {
         await extFile.copy(targetFile.path);
       }
-      await _ensureCompatibilityLinks(targetFile);
+      if (await targetFile.exists() && (await targetFile.length()) >= minValidBytes) {
+        await _ensureCompatibilityLinks(targetFile);
+        return true;
+      }
     } catch (_) {}
+    return false;
   }
+
+  String? lastError;
 
   /// Downloads the ONNX model from Hugging Face with progress streaming,
   /// HTTP Range resume, single-flight guard, and atomic write (.tmp -> rename).
@@ -135,6 +142,7 @@ class AsrModelManager {
 
   Future<bool> _downloadModelImpl() async {
     if (kIsWeb) return false;
+    lastError = null;
     http.Client? client;
     IOSink? sink;
     File? tmpFile;
@@ -144,15 +152,22 @@ class AsrModelManager {
       final targetFile = File('${docDir.path}/$modelFileName');
       tmpFile = File('${docDir.path}/$modelFileName.tmp');
 
-      final int existingBytes = await tmpFile.exists() ? await tmpFile.length() : 0;
+      int existingBytes = await tmpFile.exists() ? await tmpFile.length() : 0;
 
       client = http.Client();
       final uri = Uri.parse(modelUrl);
-      final request = http.Request('GET', uri);
-      if (existingBytes > 0) {
-        request.headers['Range'] = 'bytes=$existingBytes-';
+      http.Request buildRequest(int offset) {
+        final req = http.Request('GET', uri);
+        req.headers['User-Agent'] = 'IqraApp/1.0';
+        if (offset > 0) {
+          req.headers['Range'] = 'bytes=$offset-';
+        }
+        return req;
       }
-      final response = await client.send(request);
+
+      var response = await client
+          .send(buildRequest(existingBytes))
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 416 && existingBytes >= minValidBytes) {
         await tmpFile.rename(targetFile.path);
@@ -161,10 +176,19 @@ class AsrModelManager {
         return true;
       }
 
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        if (response.statusCode == 416 && await tmpFile.exists()) {
+      if ((response.statusCode < 200 || response.statusCode >= 300) && existingBytes > 0) {
+        await response.stream.drain<void>();
+        if (await tmpFile.exists()) {
           await tmpFile.delete();
         }
+        existingBytes = 0;
+        response = await client
+            .send(buildRequest(0))
+            .timeout(const Duration(seconds: 30));
+      }
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        lastError = 'HTTP ${response.statusCode}';
         AppState.instance.resetModelDownload();
         return false;
       }
@@ -220,7 +244,8 @@ class AsrModelManager {
 
       AppState.instance.completeModelDownload();
       return true;
-    } catch (_) {
+    } catch (e) {
+      lastError = e.toString();
       AppState.instance.resetModelDownload();
       return false;
     } finally {

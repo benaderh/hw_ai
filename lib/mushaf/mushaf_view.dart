@@ -1361,8 +1361,8 @@ class _MushafViewState extends State<MushafView>
     final viewPadding = MediaQuery.viewPaddingOf(context);
     final safeTop = math.max(padding.top, viewPadding.top);
     final safeBottom = math.max(padding.bottom, viewPadding.bottom);
-    final safeLeft = math.max(padding.left, viewPadding.left);
-    final safeRight = math.max(padding.right, viewPadding.right);
+    final safeLeft = padding.left;
+    final safeRight = padding.right;
 
     final orientation = MediaQuery.orientationOf(context);
     final bool isLandscape = orientation == Orientation.landscape;
@@ -1420,7 +1420,7 @@ class _MushafViewState extends State<MushafView>
                 : (isWideScreen
                     ? math.min(constraints.maxWidth, usableHeight * 0.72)
                     : constraints.maxWidth);
-            final double landscapePageHeight = pageContainerWidth * 1.65;
+            final double landscapePageHeight = pageContainerWidth * 1.50;
             const double separatorHeight = 6.0;
             final double itemExtent = landscapePageHeight + separatorHeight;
             _landscapeItemExtent = itemExtent;
