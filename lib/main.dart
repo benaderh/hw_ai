@@ -1193,6 +1193,12 @@ class _OrchestratorState extends State<_Orchestrator>
                     : 1);
           }
 
+          if (AppState.instance.isWarsh &&
+              selectedSurah == 1 &&
+              selectedAyah == 1) {
+            selectedAyah = 2;
+          }
+
           if (_ctrl!.targetSurah != selectedSurah) {
             await _ctrl!.setTargetSurah(
               selectedSurah,
@@ -1202,10 +1208,13 @@ class _OrchestratorState extends State<_Orchestrator>
           }
           _ctrl!.setManualAyah(selectedSurah, selectedAyah);
           AppState.instance.saveLastPosition(selectedSurah, selectedAyah);
-          final mappedPage = MushafProvider.instance
-              .getPageForAyah(selectedSurah, selectedAyah);
-          if (mappedPage != null) {
-            AppState.instance.saveMushafPage(mappedPage);
+          int? mappedPage;
+          if (!AppState.instance.isWarsh) {
+            mappedPage = MushafProvider.instance
+                .getPageForAyah(selectedSurah, selectedAyah);
+            if (mappedPage != null) {
+              AppState.instance.saveMushafPage(mappedPage);
+            }
           }
 
           // Only clear highlighting when the reciter presses the record button:

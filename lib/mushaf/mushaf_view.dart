@@ -321,6 +321,10 @@ class _MushafViewState extends State<MushafView>
   }
 
   int _findInitialPage() {
+    final savedPage = AppState.instance.currentMushafPage.value;
+    if (!widget.isRecording && QuranMetadata.isValidPage(savedPage)) {
+      return savedPage;
+    }
     final coord = widget.controller.recitationCoordinate;
     return MushafProvider.instance.resolveInitialPage(
       surah: coord.$1,

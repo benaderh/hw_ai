@@ -625,10 +625,7 @@ class _TrackingScreenState extends State<TrackingScreen>
                         onTap: () {
                           AppState.instance.setRiwaya('hafs');
                           if (_riwaya != QuranRiwaya.hafs) {
-                            if (widget.isRecording) {
-                              widget.onSetRecording?.call(false);
-                            }
-                            widget.controller.reset();
+                            _resetSessionPreservingPage();
                             setState(() {
                               _riwaya = QuranRiwaya.hafs;
                             });
@@ -1265,14 +1262,21 @@ class _TrackingScreenState extends State<TrackingScreen>
     );
   }
 
+  void _resetSessionPreservingPage() {
+    final savedPage = AppState.instance.currentMushafPage.value.clamp(1, 604);
+    if (widget.isRecording) {
+      widget.onSetRecording?.call(false);
+    }
+    widget.controller.reset();
+    AppState.instance.currentMushafPage.value = savedPage;
+    AppState.instance.saveMushafPage(savedPage);
+  }
+
   Future<void> _switchToWarsh() async {
     if (await WarshSvgService.instance.checkReady()) {
       AppState.instance.setRiwaya('warsh');
       if (_riwaya != QuranRiwaya.warsh) {
-        if (widget.isRecording) {
-          widget.onSetRecording?.call(false);
-        }
-        widget.controller.reset();
+        _resetSessionPreservingPage();
       }
       if (mounted) {
         setState(() {
@@ -1318,10 +1322,7 @@ class _TrackingScreenState extends State<TrackingScreen>
   Future<void> _downloadWarshPack() async {
     AppState.instance.setRiwaya('warsh');
     if (_riwaya != QuranRiwaya.warsh) {
-      if (widget.isRecording) {
-        widget.onSetRecording?.call(false);
-      }
-      widget.controller.reset();
+      _resetSessionPreservingPage();
     }
     if (mounted) {
       setState(() {

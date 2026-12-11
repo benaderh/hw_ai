@@ -76,7 +76,9 @@ jobs:
               "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
             echo "Release keystore configured."
           else
-            echo "Release signing secrets not set; falling back to debug keystore."
+            echo "Release signing secrets not set; using deterministic test keystore (hw_ai_test.jks) for in-place APK updates."
+            printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=hw_ai_test.jks\n' \
+              "hw_ai_test_pass" "hw_ai_test_pass" "hw_ai_test" > android/key.properties
           fi
 
       - name: Build arm64 Release APK (Optimized & Obfuscated)

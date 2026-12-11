@@ -153,6 +153,7 @@ class _ExternalMushafViewState extends State<ExternalMushafView> {
                 if (!_isProgrammaticJump &&
                     AppState.instance.currentMushafPage.value != page) {
                   AppState.instance.currentMushafPage.value = page;
+                  AppState.instance.saveMushafPage(page);
                 }
               },
               itemBuilder: (context, index) {
@@ -338,13 +339,22 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
     }
   }
 
+  static int _toHafsAyah(int surah, int warshAyah) {
+    if (surah == 1) {
+      if (warshAyah <= 5) return warshAyah + 1;
+      return 7;
+    }
+    return warshAyah;
+  }
+
   bool _hasAyahError(int surah, int ayah) {
+    final hafsAyah = _toHafsAyah(surah, ayah);
     for (int w = 0; w < 64; w++) {
-      if (widget.controller.isWordRed(ayah, w, surah: surah) ||
-          widget.controller.isWordYellow(ayah, w, surah: surah)) {
+      if (widget.controller.isWordRed(hafsAyah, w, surah: surah) ||
+          widget.controller.isWordYellow(hafsAyah, w, surah: surah)) {
         return true;
       }
-      final errs = widget.controller.getWordErrors(ayah, w, surah: surah);
+      final errs = widget.controller.getWordErrors(hafsAyah, w, surah: surah);
       if (errs != null && errs.isNotEmpty) {
         return true;
       }
@@ -353,7 +363,8 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
   }
 
   bool _isAyahCompleted(int surah, int ayah) {
-    return widget.controller.getWordStatus(ayah, 0, surah: surah) == 1;
+    final hafsAyah = _toHafsAyah(surah, ayah);
+    return widget.controller.getWordStatus(hafsAyah, 0, surah: surah) == 1;
   }
 
   void _handleTap(Offset localPos, Size renderSize) {
@@ -370,10 +381,11 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
 
     for (final ayah in geom.ayahs) {
       if (_pointInPolygon(tapPoint, ayah.points)) {
+        final hafsAyah = _toHafsAyah(ayah.surah, ayah.ayah);
         int errorWordIdx = 0;
         for (int w = 0; w < 64; w++) {
-          if (widget.controller.isWordRed(ayah.ayah, w, surah: ayah.surah) ||
-              widget.controller.isWordYellow(ayah.ayah, w, surah: ayah.surah)) {
+          if (widget.controller.isWordRed(hafsAyah, w, surah: ayah.surah) ||
+              widget.controller.isWordYellow(hafsAyah, w, surah: ayah.surah)) {
             errorWordIdx = w;
             break;
           }
@@ -382,7 +394,7 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
         QuranInteractionService.handleWordTap(
           context: context,
           surah: ayah.surah,
-          ayah: ayah.ayah,
+          ayah: hafsAyah,
           wordIndex: errorWordIdx,
           wordText: '',
           controller: widget.controller,
@@ -464,7 +476,7 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
       left: true,
       right: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6.0),
+        padding: const EdgeInsets.symmetric(horizontal: 10.0),
         child: SizedBox.expand(
           child: FittedBox(
             fit: BoxFit.fill,
@@ -543,10 +555,13 @@ class _WarshPolygonPainter extends CustomPainter {
     final scaleY = size.height / vb.height;
 
     for (final ayah in geometry.ayahs) {
+      final hafsAyah = ayah.surah == 1
+          ? (ayah.ayah <= 5 ? ayah.ayah + 1 : 7)
+          : ayah.ayah;
       final isActive =
           activeAyah != null &&
           ayah.surah == activeSurah &&
-          ayah.ayah == activeAyah;
+          hafsAyah == activeAyah;
       final err = hasError(ayah.surah, ayah.ayah);
       final done = !isActive && !err && isCompleted(ayah.surah, ayah.ayah);
       final shouldHide = isBlurEffective && !isActive && !err && !done;
