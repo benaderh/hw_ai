@@ -1420,7 +1420,7 @@ class _MushafViewState extends State<MushafView>
                 : (isWideScreen
                     ? math.min(constraints.maxWidth, usableHeight * 0.72)
                     : constraints.maxWidth);
-            final double landscapePageHeight = pageContainerWidth * 1.60;
+            final double landscapePageHeight = pageContainerWidth * 1.65;
             const double separatorHeight = 6.0;
             final double itemExtent = landscapePageHeight + separatorHeight;
             _landscapeItemExtent = itemExtent;
@@ -1550,7 +1550,7 @@ class _MushafViewState extends State<MushafView>
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         SizedBox(
-                                          width: constraints.maxWidth,
+                                          width: pageContainerWidth,
                                           height: landscapePageHeight,
                                           child:
                                               _buildPageItem(context, pageNum),

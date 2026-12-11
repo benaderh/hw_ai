@@ -447,9 +447,12 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
         left: true,
         right: true,
         child: SingleChildScrollView(
-          child: AspectRatio(
-            aspectRatio: aspect,
-            child: pageContent,
+          child: SizedBox(
+            width: double.infinity,
+            child: AspectRatio(
+              aspectRatio: aspect,
+              child: pageContent,
+            ),
           ),
         ),
       );
@@ -462,7 +465,7 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
       right: true,
       child: SizedBox.expand(
         child: FittedBox(
-          fit: BoxFit.contain,
+          fit: BoxFit.fill,
           child: SizedBox(
             width: viewBox.width,
             height: viewBox.height,
