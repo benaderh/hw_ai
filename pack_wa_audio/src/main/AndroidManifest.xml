@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:dist="http://schemas.android.com/apk/distribution"
+    package="com.recitequran.app.pack.wa_audio">
+
+    <dist:module
+        dist:title="@string/pack_wa_audio_title"
+        dist:onDemand="true"
+        dist:removable="true"
+        dist:fusing="true">
+        <dist:delivery>
+            <dist:on-demand />
+        </dist:delivery>
+    </dist:module>
+
+</manifest>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">اتلو القران</string>
+
+    <!-- Play Asset Delivery Pack Titles -->
+    <string name="pack_fonts_title">خطوط المصحف</string>
+    <string name="pack_hi_title">صفحات مصحف حفص</string>
+    <string name="pack_wi_title">صفحات مصحف ورش</string>
+    <string name="pack_ha_audio_title">تلاوة حفص (صوت)</string>
+    <string name="pack_wa_audio_title">تلاوة ورش (صوت)</string>
+    <string name="pack_xls_title">مواقيت التلاوة</string>
+
+    <!-- PAD Status Messages -->
+    <string name="pad_downloading_fonts">جاري تحميل خطوط المصحف…</string>
+    <string name="pad_downloading_hi">جاري تحميل صفحات حفص…</string>
+    <string name="pad_downloading_wi">جاري تحميل صفحات ورش…</string>
+    <string name="pad_downloading_ha_audio">جاري تحميل تلاوة حفص…</string>
+    <string name="pad_downloading_wa_audio">جاري تحميل تلاوة ورش…</string>
+    <string name="pad_downloading_xls">جاري تحميل مواقيت التلاوة…</string>
+    <string name="pad_download_failed">فشل التحميل. أعد المحاولة؟</string>
+    <string name="pad_retry">إعادة المحاولة</string>
+    <string name="pad_cancel">إلغاء</string>
+</resources>

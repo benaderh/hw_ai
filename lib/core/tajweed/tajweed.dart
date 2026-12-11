@@ -1,0 +1,1 @@
+export 'tajweed_analyzer.dart';
