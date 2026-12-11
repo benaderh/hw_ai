@@ -874,38 +874,45 @@ class _TrackingScreenState extends State<TrackingScreen>
                         onTap: _showSurahPicker,
                       ),
                       _buildTopBarDivider(),
-                      // 2. Return button (زر العودة - replacing btnMic)
+                      // 2. Microphone button (btnMic)
                       _buildBottomBarItem(
                         flex: 1,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(Icons.arrow_back, color: Colors.white, size: 14),
-                            SizedBox(width: 2),
-                            Text(
-                              'عودة',
-                              style: TextStyle(
-                                fontFamily: 'cairo',
-                                fontSize: 12.0,
-                                color: Colors.white,
+                        child: Container(
+                          color: widget.isRecording
+                              ? const Color(0xFFB71C1C)
+                              : Colors.transparent,
+                          alignment: Alignment.center,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                widget.isRecording ? Icons.mic : Icons.mic_none,
+                                color: widget.isRecording
+                                    ? Colors.white
+                                    : const Color(0xFF4CAF50),
+                                size: 16,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 2),
+                              Text(
+                                widget.isRecording ? 'إيقاف' : 'تلاوة',
+                                style: const TextStyle(
+                                  fontFamily: 'cairo',
+                                  fontSize: 11.5,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         onTap: () async {
-                          app.dismissBanner();
-                          await QuranAudioService.instance.stop();
-                          app.setListenMode(false);
-                          try {
-                            const launchChannel =
-                                MethodChannel('com.recitequran.app/launch_params');
-                            await launchChannel.invokeMethod('exitRecitation', {
-                              'page': app.currentMushafPage.value,
-                            });
-                          } catch (_) {
-                            SystemNavigator.pop();
+                          if (app.isListenMode) {
+                            await QuranAudioService.instance.stop();
+                            widget.controller.clearAudio();
+                            app.setListenMode(false);
+                            app.dismissBanner();
                           }
+                          widget.onToggleRecord();
                         },
                       ),
                       _buildTopBarDivider(),
