@@ -622,13 +622,15 @@ class _TrackingScreenState extends State<TrackingScreen>
                         textColor: _riwaya == QuranRiwaya.hafs
                             ? Colors.white
                             : const Color(0xFFAEA7A7),
-                        onTap: () {
+                        onTap: () async {
                           AppState.instance.setRiwaya('hafs');
                           if (_riwaya != QuranRiwaya.hafs) {
-                            _resetSessionPreservingPage();
-                            setState(() {
-                              _riwaya = QuranRiwaya.hafs;
-                            });
+                            await _resetSessionPreservingPage();
+                            if (mounted) {
+                              setState(() {
+                                _riwaya = QuranRiwaya.hafs;
+                              });
+                            }
                           }
                         },
                       ),
@@ -1262,8 +1264,15 @@ class _TrackingScreenState extends State<TrackingScreen>
     );
   }
 
-  void _resetSessionPreservingPage() {
+  Future<void> _resetSessionPreservingPage() async {
     final savedPage = AppState.instance.currentMushafPage.value.clamp(1, 604);
+    await QuranAudioService.instance.stop();
+    widget.controller.clearAudio();
+    AppState.instance.setListenMode(false);
+    if (AppState.instance.isBlurMode) {
+      AppState.instance.toggleBlurMode();
+    }
+    AppState.instance.dismissBanner();
     if (widget.isRecording) {
       widget.onSetRecording?.call(false);
     }
@@ -1276,7 +1285,7 @@ class _TrackingScreenState extends State<TrackingScreen>
     if (await WarshSvgService.instance.checkReady()) {
       AppState.instance.setRiwaya('warsh');
       if (_riwaya != QuranRiwaya.warsh) {
-        _resetSessionPreservingPage();
+        await _resetSessionPreservingPage();
       }
       if (mounted) {
         setState(() {
@@ -1322,7 +1331,7 @@ class _TrackingScreenState extends State<TrackingScreen>
   Future<void> _downloadWarshPack() async {
     AppState.instance.setRiwaya('warsh');
     if (_riwaya != QuranRiwaya.warsh) {
-      _resetSessionPreservingPage();
+      await _resetSessionPreservingPage();
     }
     if (mounted) {
       setState(() {

@@ -354,27 +354,15 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
     return warshAyah;
   }
 
-  bool _hasAyahError(int surah, int ayah) {
-    final hafsAyah = _toHafsAyah(surah, ayah);
-    for (int w = 0; w < 64; w++) {
-      if (widget.controller.isWordRed(hafsAyah, w, surah: surah) ||
-          widget.controller.isWordYellow(hafsAyah, w, surah: surah)) {
-        return true;
-      }
-      final errs = widget.controller.getWordErrors(hafsAyah, w, surah: surah);
-      if (errs != null && errs.isNotEmpty) {
-        return true;
-      }
-    }
-    return false;
-  }
+  bool _hasAyahError(int surah, int ayah) => false;
 
   bool _isAyahCompleted(int surah, int ayah) {
     final hafsAyah = _toHafsAyah(surah, ayah);
-    return widget.controller.getWordStatus(hafsAyah, 0, surah: surah) == 1;
+    return widget.controller.getWordStatus(hafsAyah, 0, surah: surah) == 1 ||
+        widget.controller.getWordStatus(hafsAyah, 0, surah: surah) == 2;
   }
 
-  void _handleTap(Offset localPos, Size renderSize) {
+  Future<void> _handleTap(Offset localPos, Size renderSize) async {
     final geom = _geometry;
     if (geom == null || renderSize.width <= 0 || renderSize.height <= 0) {
       widget.onPageTap?.call();
@@ -389,29 +377,36 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
     for (final ayah in geom.ayahs) {
       if (_pointInPolygon(tapPoint, ayah.points)) {
         final hafsAyah = _toHafsAyah(ayah.surah, ayah.ayah);
-        int errorWordIdx = 0;
-        for (int w = 0; w < 64; w++) {
-          if (widget.controller.isWordRed(hafsAyah, w, surah: ayah.surah) ||
-              widget.controller.isWordYellow(hafsAyah, w, surah: ayah.surah)) {
-            errorWordIdx = w;
-            break;
-          }
+        if (AppState.instance.isListenMode) {
+          QuranInteractionService.handleWordTap(
+            context: context,
+            surah: ayah.surah,
+            ayah: hafsAyah,
+            wordIndex: 0,
+            wordText: '',
+            controller: widget.controller,
+            isRecording: widget.isRecording,
+            onAyahTap: () {
+              if (mounted) {
+                setState(() {});
+              }
+            },
+          );
+          return;
         }
 
-        QuranInteractionService.handleWordTap(
-          context: context,
-          surah: ayah.surah,
-          ayah: hafsAyah,
-          wordIndex: errorWordIdx,
-          wordText: '',
-          controller: widget.controller,
-          isRecording: widget.isRecording,
-          onAyahTap: () {
-            if (mounted) {
-              setState(() {});
-            }
-          },
-        );
+        if (widget.controller.targetSurah != ayah.surah) {
+          await widget.controller.setTargetSurah(
+            ayah.surah,
+            preserveOtherSurahStates: true,
+            clearTargetSurah: false,
+          );
+        }
+        widget.controller.setManualAyah(ayah.surah, hafsAyah);
+        AppState.instance.saveLastPosition(ayah.surah, hafsAyah);
+        if (mounted) {
+          setState(() {});
+        }
         return;
       }
     }
@@ -567,6 +562,15 @@ class _WarshPolygonPainter extends CustomPainter {
     final scaleX = size.width / vb.width;
     final scaleY = size.height / vb.height;
 
+    double pageMinX = double.infinity;
+    double pageMaxX = -double.infinity;
+    for (final a in geometry.ayahs) {
+      for (final p in a.points) {
+        if (p.dx < pageMinX) pageMinX = p.dx;
+        if (p.dx > pageMaxX) pageMaxX = p.dx;
+      }
+    }
+
     for (final ayah in geometry.ayahs) {
       final hafsAyah = ayah.surah == 1
           ? (ayah.ayah <= 5 ? ayah.ayah + 1 : 7)
@@ -581,7 +585,14 @@ class _WarshPolygonPainter extends CustomPainter {
 
       if (!isActive && !err && !done && !shouldHide) continue;
 
-      final rects = _polygonToLineRects(ayah.points, vb, scaleX, scaleY);
+      final rects = _polygonToLineRects(
+        ayah.points,
+        vb,
+        scaleX,
+        scaleY,
+        pageMinX: pageMinX,
+        pageMaxX: pageMaxX,
+      );
       if (rects.isEmpty) continue;
 
       if (shouldHide) {
@@ -643,8 +654,10 @@ class _WarshPolygonPainter extends CustomPainter {
     List<Offset> points,
     Rect vb,
     double scaleX,
-    double scaleY,
-  ) {
+    double scaleY, {
+    required double pageMinX,
+    required double pageMaxX,
+  }) {
     if (points.length < 3) return const [];
 
     final ys = points.map((p) => p.dy).toList()..sort();
@@ -654,6 +667,10 @@ class _WarshPolygonPainter extends CustomPainter {
         uniqueYs.add(y);
       }
     }
+
+    final fullLeft = pageMinX.isFinite ? (pageMinX - vb.left) * scaleX : 0.0;
+    final fullRight =
+        pageMaxX.isFinite ? (pageMaxX - vb.left) * scaleX : vb.width * scaleX;
 
     final rects = <Rect>[];
     for (int k = 0; k < uniqueYs.length - 1; k++) {
@@ -673,38 +690,29 @@ class _WarshPolygonPainter extends CustomPainter {
           xs.add(xInt);
         }
       }
-      xs.sort();
-      for (int m = 0; m + 1 < xs.length; m += 2) {
-        final xLeft = xs[m];
-        final xRight = xs[m + 1];
-        if (xRight - xLeft > 1.0) {
-          rects.add(Rect.fromLTRB(
-            (xLeft - vb.left) * scaleX,
-            (yTop - vb.top) * scaleY,
-            (xRight - vb.left) * scaleX,
-            (yBot - vb.top) * scaleY,
-          ));
-        }
+      if (xs.length >= 2) {
+        rects.add(Rect.fromLTRB(
+          fullLeft,
+          (yTop - vb.top) * scaleY,
+          fullRight,
+          (yBot - vb.top) * scaleY,
+        ));
       }
     }
 
     if (rects.isNotEmpty) return rects;
 
-    double minX = points.first.dx;
-    double maxX = points.first.dx;
     double minY = points.first.dy;
     double maxY = points.first.dy;
     for (final p in points) {
-      if (p.dx < minX) minX = p.dx;
-      if (p.dx > maxX) maxX = p.dx;
       if (p.dy < minY) minY = p.dy;
       if (p.dy > maxY) maxY = p.dy;
     }
     return [
       Rect.fromLTRB(
-        (minX - vb.left) * scaleX,
+        fullLeft,
         (minY - vb.top) * scaleY,
-        (maxX - vb.left) * scaleX,
+        fullRight,
         (maxY - vb.top) * scaleY,
       ),
     ];
