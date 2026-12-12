@@ -117,6 +117,10 @@ class _ExternalMushafViewState extends State<ExternalMushafView> {
     if (!_pageController.hasClients) return;
     _isProgrammaticJump = true;
     _currentPage = page;
+    if (AppState.instance.currentMushafPage.value != page) {
+      AppState.instance.currentMushafPage.value = page;
+    }
+    AppState.instance.saveMushafPage(page);
     _pageController
         .animateToPage(
           page - 1,
@@ -163,6 +167,7 @@ class _ExternalMushafViewState extends State<ExternalMushafView> {
                   controller: widget.controller,
                   isDark: isDark,
                   isRecording: widget.isRecording,
+                  showBars: widget.showBars,
                   pageBgColor: bgColor,
                   onPageTap: widget.onPageTap,
                 );
@@ -275,6 +280,7 @@ class _WarshVectorPage extends StatefulWidget {
   final HighlightingController controller;
   final bool isDark;
   final bool isRecording;
+  final bool showBars;
   final Color pageBgColor;
   final VoidCallback? onPageTap;
 
@@ -283,6 +289,7 @@ class _WarshVectorPage extends StatefulWidget {
     required this.controller,
     required this.isDark,
     required this.isRecording,
+    required this.showBars,
     required this.pageBgColor,
     this.onPageTap,
   });
@@ -452,12 +459,19 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
 
     final pageContent = _buildSvgStack(svgWidget, geom);
 
+    final pad = MediaQuery.paddingOf(context);
+    const double barHeight = 32.0;
+    final double topPad = pad.top + (widget.showBars ? barHeight : 0.0);
+    final double bottomPad = pad.bottom + (widget.showBars ? barHeight : 0.0);
+
     if (isLandscape) {
-      return SafeArea(
-        top: true,
-        bottom: true,
-        left: true,
-        right: true,
+      return Padding(
+        padding: EdgeInsets.only(
+          top: topPad,
+          bottom: bottomPad,
+          left: pad.left,
+          right: pad.right,
+        ),
         child: SingleChildScrollView(
           child: SizedBox(
             width: double.infinity,
@@ -470,21 +484,20 @@ class _WarshVectorPageState extends State<_WarshVectorPage> {
       );
     }
 
-    return SafeArea(
-      top: true,
-      bottom: true,
-      left: true,
-      right: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10.0),
-        child: SizedBox.expand(
-          child: FittedBox(
-            fit: BoxFit.fill,
-            child: SizedBox(
-              width: viewBox.width,
-              height: viewBox.height,
-              child: pageContent,
-            ),
+    return Padding(
+      padding: EdgeInsets.only(
+        top: topPad,
+        bottom: bottomPad,
+        left: pad.left + 10.0,
+        right: pad.right + 10.0,
+      ),
+      child: SizedBox.expand(
+        child: FittedBox(
+          fit: BoxFit.fill,
+          child: SizedBox(
+            width: viewBox.width,
+            height: viewBox.height,
+            child: pageContent,
           ),
         ),
       ),

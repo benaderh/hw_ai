@@ -1393,9 +1393,7 @@ class _MushafViewState extends State<MushafView>
     final bool isBarsVisible = widget.showBars;
     const double barHeight = 32.0;
 
-    final double topPadding = isLandscape
-        ? 0.0
-        : (safeTop + (isBarsVisible ? barHeight : 0.0));
+    final double topPadding = safeTop + (isBarsVisible ? barHeight : 0.0);
 
     final bool isSessionActive =
         widget.isRecording || MaglisController.instance.inSession;
@@ -1424,7 +1422,7 @@ class _MushafViewState extends State<MushafView>
                 : (isWideScreen
                     ? math.min(constraints.maxWidth, usableHeight * 0.72)
                     : constraints.maxWidth);
-            final double landscapePageHeight = pageContainerWidth * 1.50;
+            final double landscapePageHeight = pageContainerWidth * 1.62;
             const double separatorHeight = 6.0;
             final double itemExtent = landscapePageHeight + separatorHeight;
             _landscapeItemExtent = itemExtent;
