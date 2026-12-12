@@ -562,15 +562,6 @@ class _WarshPolygonPainter extends CustomPainter {
     final scaleX = size.width / vb.width;
     final scaleY = size.height / vb.height;
 
-    double pageMinX = double.infinity;
-    double pageMaxX = -double.infinity;
-    for (final a in geometry.ayahs) {
-      for (final p in a.points) {
-        if (p.dx < pageMinX) pageMinX = p.dx;
-        if (p.dx > pageMaxX) pageMaxX = p.dx;
-      }
-    }
-
     for (final ayah in geometry.ayahs) {
       final hafsAyah = ayah.surah == 1
           ? (ayah.ayah <= 5 ? ayah.ayah + 1 : 7)
@@ -585,14 +576,7 @@ class _WarshPolygonPainter extends CustomPainter {
 
       if (!isActive && !err && !done && !shouldHide) continue;
 
-      final rects = _polygonToLineRects(
-        ayah.points,
-        vb,
-        scaleX,
-        scaleY,
-        pageMinX: pageMinX,
-        pageMaxX: pageMaxX,
-      );
+      final rects = _polygonToLineRects(ayah.points, vb, scaleX, scaleY);
       if (rects.isEmpty) continue;
 
       if (shouldHide) {
@@ -654,23 +638,17 @@ class _WarshPolygonPainter extends CustomPainter {
     List<Offset> points,
     Rect vb,
     double scaleX,
-    double scaleY, {
-    required double pageMinX,
-    required double pageMaxX,
-  }) {
+    double scaleY,
+  ) {
     if (points.length < 3) return const [];
 
     final ys = points.map((p) => p.dy).toList()..sort();
     final uniqueYs = <double>[];
     for (final y in ys) {
-      if (uniqueYs.isEmpty || (y - uniqueYs.last).abs() > 1.5) {
+      if (uniqueYs.isEmpty || (y - uniqueYs.last).abs() > 4.0) {
         uniqueYs.add(y);
       }
     }
-
-    final fullLeft = pageMinX.isFinite ? (pageMinX - vb.left) * scaleX : 0.0;
-    final fullRight =
-        pageMaxX.isFinite ? (pageMaxX - vb.left) * scaleX : vb.width * scaleX;
 
     final rects = <Rect>[];
     for (int k = 0; k < uniqueYs.length - 1; k++) {
@@ -690,29 +668,38 @@ class _WarshPolygonPainter extends CustomPainter {
           xs.add(xInt);
         }
       }
+      xs.sort();
       if (xs.length >= 2) {
-        rects.add(Rect.fromLTRB(
-          fullLeft,
-          (yTop - vb.top) * scaleY,
-          fullRight,
-          (yBot - vb.top) * scaleY,
-        ));
+        final xLeft = xs.first;
+        final xRight = xs.last;
+        if (xRight - xLeft > 1.0) {
+          rects.add(Rect.fromLTRB(
+            (xLeft - vb.left) * scaleX,
+            (yTop - vb.top) * scaleY,
+            (xRight - vb.left) * scaleX,
+            (yBot - vb.top) * scaleY,
+          ));
+        }
       }
     }
 
     if (rects.isNotEmpty) return rects;
 
+    double minX = points.first.dx;
+    double maxX = points.first.dx;
     double minY = points.first.dy;
     double maxY = points.first.dy;
     for (final p in points) {
+      if (p.dx < minX) minX = p.dx;
+      if (p.dx > maxX) maxX = p.dx;
       if (p.dy < minY) minY = p.dy;
       if (p.dy > maxY) maxY = p.dy;
     }
     return [
       Rect.fromLTRB(
-        fullLeft,
+        (minX - vb.left) * scaleX,
         (minY - vb.top) * scaleY,
-        fullRight,
+        (maxX - vb.left) * scaleX,
         (maxY - vb.top) * scaleY,
       ),
     ];

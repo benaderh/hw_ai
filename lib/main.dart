@@ -589,7 +589,9 @@ class _OrchestratorState extends State<_Orchestrator>
       _audio.clearBuffer();
       _engine.resetBuffer();
 
-      final targetPage = MushafProvider.instance.getPageForAyah(nextSurah, 1);
+      final targetPage = AppState.instance.isWarsh
+          ? await WarshSvgService.instance.getPageForAyah(nextSurah, 1)
+          : MushafProvider.instance.getPageForAyah(nextSurah, 1);
       if (targetPage != null) {
         AppState.instance.saveMushafPage(targetPage);
       }
@@ -824,10 +826,11 @@ class _OrchestratorState extends State<_Orchestrator>
         },
       );
       _syncMaglisBroadcastListeners();
-      _ctrl!.onSurahAutoAdvanced = (nextSurah, nextAyah) {
+      _ctrl!.onSurahAutoAdvanced = (nextSurah, nextAyah) async {
         AppState.instance.saveLastPosition(nextSurah, nextAyah);
-        final targetPage =
-            MushafProvider.instance.getPageForAyah(nextSurah, nextAyah);
+        final targetPage = AppState.instance.isWarsh
+            ? await WarshSvgService.instance.getPageForAyah(nextSurah, nextAyah)
+            : MushafProvider.instance.getPageForAyah(nextSurah, nextAyah);
         if (targetPage != null) {
           AppState.instance.saveMushafPage(targetPage);
         }
